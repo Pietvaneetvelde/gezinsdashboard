@@ -1,0 +1,639 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PiAWaVi Energy Monitor</title><style>
+*{box-sizing:border-box}body{margin:0;background:#071725;color:#eaf5ff;font-family:system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:2.5vw;display:grid;gap:12px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:clamp(23px,4vw,45px);margin:0}small{color:#a7bfce}#clock{text-align:right;font-size:clamp(18px,3vw,32px)}.tiles,.details{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.tile,.panel{border:1px solid #456276;border-radius:15px;background:#10283c;padding:12px;text-align:center}.tile b{display:block;font-size:clamp(18px,3.4vw,38px);margin:5px 0}.solar{color:#ffdb49}.house{color:#8aef8a}.battery{color:#54e6ba}.grid{color:#b5ddff}.scene{position:relative;aspect-ratio: 1/1.03;background:radial-gradient(ellipse,#193e57,#071725 72%);overflow:hidden;border-radius:16px}.scene img{position:absolute;width:86%;height:94%;object-fit:contain;left:7%;top:0;mix-blend-mode:lighten}.scene svg{position:absolute;width:100%;height:100%;inset:0}.wire{fill:none;stroke:#637684;stroke-width:3;opacity:.5}.wire.active{stroke:var(--c);opacity:1;stroke-width:5;filter:drop-shadow(0 0 5px var(--c));stroke-dasharray:10 12;animation:flow 1s linear infinite}.wire.reverse{animation-direction:reverse}@keyframes flow{to{stroke-dashoffset:-44}}.node{position:absolute;transform:translate(-50%,-50%);background:#071725ee;border:2px solid currentColor;border-radius:14px;padding:8px 12px;text-align:center;font-size:clamp(12px,2.2vw,25px);white-space:nowrap}.node b{display:block;font-size:1.25em}.details{grid-template-columns:1.3fr 1fr 1fr}.panel{text-align:left}.panel h2{font-size:clamp(13px,2vw,22px);margin:0 0 8px}.line{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #30475a;font-size:clamp(11px,1.7vw,18px)}footer{display:flex;justify-content:space-between;align-items:center;color:#a7bfce;font-size:13px}button{background:#19384e;color:white;border:1px solid #56778d;border-radius:8px;padding:8px} @media(max-width:500px){.tile,.panel{padding:7px}.tiles{gap:4px}.tile{font-size:10px}.details{gap:4px}.line{flex-wrap:wrap}.node{padding:4px 6px}}
+@font-face{font-family:'Patrick Hand';src:url(piawavi-font.ttf) format('truetype');font-weight:400;font-style:normal;font-display:swap}body,button{font-family:'Patrick Hand',cursive}.tile{font-size:clamp(12px,2.2vw,23px);padding:8px 3px}.tile .ico{display:block;margin:0 auto 2px;width:clamp(22px,4vw,42px);height:auto}.tile b{margin:1px 0}.scene{aspect-ratio:600/618}.scene .scene-art{width:100%;height:100%;position:absolute;inset:0}.scene .ico,.ico{position:static;width:1.4em;height:1.4em;vertical-align:middle;display:inline-block}.node .ico{display:block;width:1.5em;height:1.5em;margin:auto}.node{padding:5px 9px;font-size:clamp(12px,2.4vw,25px);min-width:10%}.node b{line-height:1.05}.line span{display:flex;align-items:center;gap:5px}.line .ico{color:#a8d9ec;flex-shrink:0}.line{font-size:clamp(12px,2vw,21px)}.wire.active{stroke-width:4;stroke-dasharray:none;animation:none}.pulse{fill:none;stroke:#eaffff;stroke-width:3;stroke-linecap:round;stroke-dasharray:2 30;opacity:0;pointer-events:none}.wire.active+.pulse{opacity:1;animation:flow 1s linear infinite}.wire.reverse+.pulse{animation-direction:reverse}@keyframes flow{to{stroke-dashoffset:-32}}.panel h2{font-size:clamp(15px,2.5vw,25px)}.panel{padding:9px}.charge{transition:height .4s,y .4s}body{background-color:#071725;background-image:linear-gradient(rgba(0,48,38,.38),rgba(0,48,38,.38)),url("piawavi-background.jpg");background-size:cover;background-position:center;background-attachment:scroll;min-height:100dvh}.scene{background:transparent}.tile,.panel{background:rgba(16,40,60,.82)}.node{background:rgba(7,23,37,.88)}.scene img.house-art{position:absolute;left:21.6667%;top:7.28155%;width:56.6667%;height:73.30097%;object-fit:contain;mix-blend-mode:normal}.scene .scene-art{z-index:1}.node{z-index:2}
+/* Compact portrait layout: preserve typography and artwork proportions. */
+main{padding:1.5vw 2.5vw;gap:7px}
+.panel{padding:8px 9px}.panel h2{margin-bottom:4px}.line{padding:4px 0}
+footer button{padding:6px 8px}
+
+.home-button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;padding:5px 12px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(255,255,255,.08);color:inherit;text-decoration:none;font-family:inherit;line-height:1.05;touch-action:manipulation}.home-caption{font-size:clamp(11px,1.8vw,19px);color:#eaf5ff;margin-top:3px}.energy-label{display:block;margin:2px 0 0 12px}.home-button:active{background:rgba(255,255,255,.16)}
+</style><style> .wire{opacity:.85;stroke:#a1b1bd;stroke-width:2.5} </style><style>.utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.utility-grid .panel{min-width:0;padding:14px;background:rgba(255,255,255,.08)}.utility-grid h2{color:var(--utility);margin:0 0 10px}.utility-grid strong{display:block;color:var(--utility);font-size:clamp(22px,4vw,36px)}.utility-grid small{display:block;opacity:.85}.utility-grid hr{border:0;border-top:1px solid #ffffff25;margin:10px 0}.utility-grid progress{width:100%;accent-color:var(--utility)}.utility-grid button{font:inherit;color:inherit;background:#ffffff12;border:1px solid #ffffff35;border-radius:8px;padding:5px 9px;margin-top:8px}.utility-grid input{width:100%;font:inherit}.utility-cost{font-size:clamp(17px,2.7vw,25px);color:inherit;margin:2px 0 5px}.utility-grid details{margin-top:8px;font-size:14px}</style><style id="compact-screen">
+.utility-value-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}.utility-value-row .utility-cost{margin:0;white-space:nowrap}.utility-grid .panel{background:rgba(16,40,60,.82)}
+@media (min-width:501px) and (orientation:portrait){
+main{padding:1vh 2vw;gap:5px;min-height:100dvh;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;height:100dvh}
+main:has(.utility-grid details[open]){height:auto;grid-template-rows:auto auto auto auto auto auto}
+.scene{width:auto;height:100%;max-width:100%;aspect-ratio:600/618;justify-self:center;min-height:0}
+main:has(.utility-grid details[open]) .scene{height:36dvh}
+.tile{padding:4px 3px;line-height:1.12}.tile .ico{width:clamp(20px,3vw,34px)}.tile b{margin:2px 0}.tile small{display:block}
+.details,.tiles,.utility-grid{gap:6px}.details .panel{padding:5px 8px}.details .line{padding:2px 0;line-height:1.15}.panel h2{margin-bottom:3px}.utility-grid{margin:0}.utility-grid .panel{padding:7px 10px;line-height:1.15}.utility-grid h2{margin:0 0 4px}.utility-grid strong{font-size:clamp(21px,3.4vw,32px)}.utility-grid hr{margin:4px 0}.utility-grid progress{height:7px;display:block;margin:3px 0}.utility-grid details{margin-top:4px}.utility-grid small{font-size:clamp(11px,1.65vw,17px)}.utility-cost{font-size:clamp(16px,2.5vw,24px)}.node{font-size:clamp(12px,1.9vw,22px);padding:3px 6px}.home-button{padding:3px 9px}footer button{padding:3px 8px}
+}
+</style><style>.utility-ref{position:relative;margin:3px 0 0;padding-bottom:15px}.utility-ref progress{display:block;width:100%;margin:0}.utility-mark{position:absolute;top:-2px;height:12px;border-left:1px solid white;pointer-events:none}.utility-mark.avg{border-left:1px dotted var(--utility)}.utility-mark.forecast{border-left:1px dotted #a4ed9c;z-index:2}.utility-numbers{position:absolute;bottom:0;right:0;display:flex;gap:12px;font-size:11px;line-height:13px}.utility-numbers span:first-child{color:var(--utility)}.utility-numbers span:last-child{color:white}.utility-grid h2{cursor:pointer}#monthly-chart[hidden]{display:none!important}#monthly-chart svg{width:100%;height:auto;display:block}#monthly-chart .chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#monthly-chart input{width:110px;background:#10283c;color:white;border:1px solid #56778d;border-radius:6px;padding:5px}#monthly-chart select{background:#10283c;color:white;padding:5px}#monthly-chart button{font:inherit}</style><style id="electricity-style">#elec-panel{cursor:pointer;min-width:0;--cost:#f4a261;--credit:#65e4aa;line-height:1.07}
+#elec-panel h2{color:#ffdc72;white-space:nowrap;font-size:clamp(12px,2.1vw,22px)}
+#elec-panel .line{flex-wrap:nowrap;gap:3px;font-size:clamp(10px,1.7vw,18px)}
+#elec-panel .line b{white-space:nowrap}
+#elec-panel .elec-year-line b{font-size:1.1em}
+#elec-panel small{display:block;font-size:clamp(9px,1.35vw,14px);line-height:1.05}
+.elec-positive{color:#f4a261}.elec-negative{color:#65e4aa}
+.elec-track{height:7px;position:relative;background:#ffffff25;border-radius:4px;margin-top:3px}
+.elec-track i{position:absolute;height:11px;top:-2px;border-left:1px solid #fff}
+#elec-fill{height:7px;top:0;border:0;border-radius:3px;background:#f4a261}
+#elec-budget{border-left:1px dotted #fff}
+#elec-forecast{border-left:1px dotted #a4ed9c}
+.elec-scale{display:flex;justify-content:space-between;font-size:10px;line-height:1.1;margin:2px 0}
+#elec-dialog{color:#eaf5ff;background:#173e53;border:1px solid #7394a4;border-radius:15px;width:min(92vw,650px);max-height:88dvh;overflow:auto;padding:16px;font-family:inherit;font-size:clamp(15px,2.4vw,23px)}
+#elec-dialog::backdrop{background:#0009}
+#elec-dialog h2{font-size:1.2em;margin:0;color:#ffdc72}
+#elec-dialog button{font:inherit;cursor:pointer}
+.elec-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+#elec-chart svg{display:block;width:100%;height:auto}
+#elec-detail{padding:10px;margin:9px 0;background:#10283c;border-radius:10px;min-height:44px}
+.elec-detail-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;line-height:1.25;padding:2px 0;font-size:inherit}
+.elec-detail-row span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.elec-detail-total{margin-top:4px;padding-top:5px;border-top:1px solid #ffffff35;font-weight:bold}
+.elec-detail-note{opacity:.8;font-size:.88em;margin-top:5px}
+#util-gas [data-gas-current]{color:#f4a261}
+
+#elec-dialog details{border-top:1px solid #ffffff35;padding-top:8px}
+#elec-dialog summary{cursor:pointer}
+#elec-dialog small{display:block;margin:6px 0}
+#elec-dialog .elec-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+#elec-dialog label{display:flex;flex-direction:column;gap:4px;font-size:.92em}
+#elec-dialog input,#elec-dialog select{width:100%;min-width:0;color:#fff;background:#10283c;border:1px solid #56778d;border-radius:7px;padding:6px;font:inherit}
+#elec-dialog hr{border:0;border-top:1px solid #ffffff35;margin:12px 0}
+#elec-feedback{margin-top:7px}
+@media(max-width:500px){#elec-panel h2{white-space:normal}#elec-panel .line{flex-wrap:wrap}}
+</style><script src="piawavi-registers.js"></script><style id="utility-popup-uniform">
+.utility-grid input[type="number"]{font:inherit;background:#10283c;color:#eaf5ff;border:1px solid #56778d;border-radius:7px;padding:5px 7px;min-width:0}
+.utility-grid input[type="number"]:read-only{color:#b7cddd;background:#10283c}
+.utility-grid input[type="checkbox"]{accent-color:#36c1e3}
+#monthly-chart{color:#eaf5ff;background:#173e53;border:1px solid #7394a4;border-radius:15px;width:min(92vw,650px);max-height:88dvh;overflow:auto;padding:16px;font-family:inherit;font-size:clamp(15px,2.4vw,23px)}
+#monthly-chart::backdrop{background:#0009}
+#monthly-chart h2{font-size:1.2em;margin:0}
+#monthly-chart .chart-head{margin-bottom:8px}
+#monthly-chart button{font:inherit;cursor:pointer}
+#monthly-chart button:disabled{opacity:.45}
+#monthly-chart small{display:block;margin:6px 0}
+#monthly-chart #chart-info{padding:10px;margin:9px 0;background:#10283c;border-radius:10px;min-height:44px}
+#monthly-chart details{border-top:1px solid #ffffff35;padding-top:8px}
+#monthly-chart summary{cursor:pointer}
+#monthly-chart input,#monthly-chart select{font:inherit;max-width:100%;margin-top:5px;border:1px solid #56778d;border-radius:7px;color:#eaf5ff;background:#10283c}
+</style><style id="pia-eco-energy-css">
+.wire.active+.pulse{animation-duration:2s}
+html.pia-eco-asleep *{animation-play-state:paused!important}
+</style><script id="pia-eco-energy-screen">(()=>{
+ function sync(){
+  let on=!document.hidden;
+  try{if(window.parent!==window&&typeof window.parent.piaEcoScreenOn==='function')on=on&&window.parent.piaEcoScreenOn();
+   else if(typeof fully!=='undefined'&&typeof fully.isScreenOn==='function'){const v=fully.isScreenOn();on=on&&v!==false&&v!=='false'&&v!==0&&v!=='0';}}
+  catch(e){}
+  document.documentElement.classList.toggle('pia-eco-asleep',!on);
+ }
+ document.addEventListener('visibilitychange',sync);window.addEventListener('pageshow',sync);
+ try{if(window.parent!==window){window.parent.addEventListener('pia-eco-screen',sync);window.addEventListener('pagehide',()=>window.parent.removeEventListener('pia-eco-screen',sync));}}catch(e){}
+ sync();setInterval(sync,5000);
+})();</script></head><body><main><header><div><a class="home-button" href="index-eco.html" target="_top" aria-label="Terug naar dashboard"><h1>⌂ PiAWaVi</h1><span class="home-caption">← Terug naar dashboard</span></a><small class="energy-label">Energy Monitor</small></div><div id="clock"></div></header><section class="tiles"><div class="tile solar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Zonnepanelen</span><b id="solar">—</b><small id="today">—</small></div><div class="tile house"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11 12 2l10 9M5 9v13h5v-8h4v8h5V9"/></svg><span>Woning</span><b id="house">—</b></div><div class="tile battery"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="19" rx="2"/><path d="M10 1h4"/><rect class="charge" x="9" y="7" width="6" height="13" rx="1" fill="currentColor" stroke="none"/></svg><span>Thuisbatterij</span><b id="battery">—</b><small id="mode">—</small></div><div class="tile grid"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 23m7-21 7 21M4 8h16M2 13h20M7 16l10 5M17 16 7 21M8 8l8 5m0-5-8 5"/></svg><span>Stroomnet</span><b id="grid">—</b><small id="gridmode">—</small></div></section><div class="scene"><img class="house-art" alt="" src="piawavi-house.png"><svg class="scene-art" viewBox="0 0 600 618" preserveAspectRatio="none"><defs><linearGradient id="pv" x2=".3" y2="1"><stop stop-color="#243e58"/><stop offset="1" stop-color="#091724"/></linearGradient><linearGradient id="inv"><stop stop-color="#aeb8bd"/><stop offset=".3" stop-color="#f5f7f7"/><stop offset="1" stop-color="#d7e0e2"/></linearGradient></defs><polygon points="225.80,169.16 275.74,147.49 254.59,167.89 203.98,188.90" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="226.51,168.99 241.16,162.64 238.13,165.43 223.46,171.76" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="243.16,161.77 257.81,155.42 254.82,158.24 240.14,164.57" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="259.81,154.55 274.46,148.20 271.50,151.05 256.82,157.38" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="222.87,172.28 237.56,165.96 234.53,168.75 219.82,175.05" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="239.56,165.10 254.25,158.78 251.25,161.60 236.54,167.90" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="256.25,157.92 270.93,151.60 267.97,154.45 253.26,160.74" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="219.24,175.57 233.96,169.29 230.93,172.08 216.19,178.34" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="235.96,168.43 250.68,162.14 247.69,164.96 232.94,171.22" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="252.69,161.28 267.40,154.99 264.44,157.85 249.70,164.11" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="215.61,178.87 230.36,172.61 227.33,175.40 212.55,181.63" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="232.37,171.76 247.12,165.50 244.12,168.32 229.35,174.55" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="249.13,164.65 263.88,158.39 260.91,161.24 246.14,167.47" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="211.97,182.16 226.75,175.93 223.73,178.73 208.92,184.92" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="228.77,175.09 243.55,168.86 240.56,171.68 225.75,177.88" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="245.57,168.01 260.35,161.79 257.38,164.64 242.58,170.84" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="208.34,185.45 223.15,179.26 220.13,182.05 205.29,188.22" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="225.17,178.42 239.99,172.22 236.99,175.05 222.15,181.21" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="242.01,171.38 256.82,165.19 253.86,168.04 239.02,174.21" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="279.50,145.86 329.44,124.19 308.99,145.30 258.39,166.31" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="280.22,145.70 294.87,139.35 291.95,142.24 277.27,148.57" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="296.87,138.48 311.52,132.13 308.63,135.05 293.95,141.38" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="313.52,131.26 328.17,124.91 325.31,127.86 310.63,134.19" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="276.70,149.11 291.39,142.79 288.46,145.68 273.75,151.98" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="293.39,141.93 308.07,135.61 305.18,138.53 290.47,144.82" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="310.08,134.75 324.76,128.42 321.90,131.38 307.19,137.67" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="273.19,152.52 287.90,146.23 284.98,149.12 270.23,155.39" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="289.91,145.38 304.63,139.09 301.73,142.01 286.99,148.27" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="306.63,138.23 321.35,131.94 318.49,134.89 303.74,141.15" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="269.67,155.93 284.42,149.68 281.49,152.57 266.72,158.80" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="286.43,148.82 301.18,142.57 298.29,145.49 283.51,151.72" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="303.19,141.71 317.94,135.46 315.08,138.41 300.30,144.64" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="266.16,159.34 280.94,153.12 278.01,156.01 263.20,162.21" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="282.95,152.27 297.73,146.04 294.84,148.97 280.03,155.16" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="299.75,145.20 314.53,138.97 311.67,141.92 296.86,148.12" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="262.64,162.75 277.45,156.56 274.53,159.45 259.69,165.62" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="279.47,155.72 294.29,149.52 291.39,152.45 276.55,158.61" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="296.31,148.68 311.12,142.49 308.26,145.44 293.42,151.61" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="333.20,122.56 383.15,100.90 363.40,122.71 312.80,143.72" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="333.93,122.41 348.58,116.06 345.76,119.05 331.08,125.38" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="350.58,115.19 365.23,108.84 362.44,111.86 347.76,118.19" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="367.23,107.97 381.88,101.62 379.12,104.67 364.44,111.00" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="330.53,125.94 345.22,119.62 342.39,122.61 327.68,128.90" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="347.22,118.76 361.90,112.44 359.11,115.46 344.40,121.75" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="363.91,111.57 378.59,105.25 375.83,108.31 361.11,114.60" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="327.13,129.47 341.85,123.18 339.02,126.17 324.28,132.43" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="343.86,122.32 358.57,116.03 355.78,119.05 341.03,125.32" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="360.58,115.18 375.30,108.89 372.53,111.94 357.79,118.20" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="323.74,133.00 338.49,126.74 335.66,129.73 320.88,135.96" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="340.50,125.89 355.25,119.63 352.45,122.65 337.67,128.88" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="357.26,118.78 372.01,112.52 369.24,115.57 354.46,121.80" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="320.34,136.53 335.12,130.30 332.29,133.29 317.48,139.49" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="337.14,129.45 351.92,123.23 349.12,126.25 334.31,132.45" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="353.93,122.38 368.71,116.15 365.95,119.21 351.14,125.40" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="316.94,140.05 331.75,133.86 328.93,136.85 314.09,143.02" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="333.77,133.02 348.59,126.82 345.79,129.85 330.95,136.01" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="350.61,125.98 365.42,119.79 362.66,122.84 347.82,129.01" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="201.83,190.85 252.49,169.91 231.34,190.31 180.01,210.59" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="202.55,190.70 217.41,184.56 214.39,187.35 199.50,193.46" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="219.44,183.72 234.31,177.58 231.31,180.40 216.42,186.52" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="236.33,176.74 251.20,170.60 248.23,173.45 233.34,179.57" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="198.92,193.99 213.81,187.88 210.79,190.67 195.86,196.76" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="215.84,187.05 230.74,180.94 227.75,183.76 212.82,189.84" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="232.77,180.11 247.67,174.00 244.70,176.85 229.78,182.93" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="195.28,197.28 210.21,191.21 207.19,194.00 192.23,200.05" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="212.25,190.38 227.18,184.30 224.18,187.12 209.23,193.17" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="229.21,183.47 244.14,177.40 241.18,180.25 226.22,186.30" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="191.65,200.58 206.61,194.53 203.58,197.32 188.60,203.34" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="208.65,193.71 223.61,187.66 220.62,190.49 205.63,196.50" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="225.65,186.84 240.61,180.79 237.65,183.65 222.66,189.66" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="188.01,203.87 203.01,197.86 199.98,200.65 184.96,206.63" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="205.05,197.04 220.05,191.02 217.05,193.85 202.03,199.83" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="222.09,190.20 237.08,184.19 234.12,187.05 219.10,193.03" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="184.38,207.16 199.41,201.18 196.38,203.97 181.33,209.93" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="201.46,200.36 216.48,194.38 213.49,197.21 198.43,203.16" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="218.53,193.57 233.56,187.59 230.59,190.44 215.54,196.40" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="256.31,168.33 306.97,147.39 286.52,168.50 235.20,188.78" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="257.04,168.19 271.90,162.05 268.98,164.94 254.09,171.05" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="273.93,161.21 288.79,155.07 285.90,157.99 271.01,164.10" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="290.82,154.23 305.69,148.09 302.82,151.04 287.93,157.16" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="253.52,171.60 268.42,165.49 265.49,168.38 250.57,174.46" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="270.45,164.66 285.35,158.55 282.45,161.47 267.53,167.55" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="287.38,157.71 302.28,151.60 299.41,154.56 284.49,160.64" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="250.01,175.01 264.94,168.93 262.01,171.82 247.05,177.87" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="266.97,168.10 281.90,162.03 279.01,164.95 264.05,171.00" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="283.94,161.20 298.87,155.12 296.00,158.07 281.04,164.12" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="246.49,178.42 261.45,172.37 258.53,175.27 243.54,181.28" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="263.49,171.55 278.45,165.50 275.56,168.43 260.57,174.44" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="280.49,164.68 295.45,158.64 292.59,161.59 277.60,167.61" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="242.98,181.83 257.97,175.82 255.04,178.71 240.02,184.69" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="260.01,175.00 275.01,168.98 272.11,171.91 257.09,177.89" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="277.05,168.16 292.04,162.15 289.18,165.10 274.16,171.09" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="239.46,185.24 254.49,179.26 251.56,182.15 236.51,188.10" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="256.53,178.44 271.56,172.46 268.66,175.39 253.61,181.34" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="273.61,171.65 288.63,165.67 285.77,168.62 270.72,174.57" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="310.79,145.81 361.45,124.87 341.71,146.68 290.39,166.97" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="311.53,145.68 326.39,139.53 323.56,142.53 308.67,148.64" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="328.42,138.70 343.28,132.56 340.49,135.58 325.60,141.69" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="345.31,131.72 360.17,125.58 357.41,128.63 342.52,134.74" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="308.13,149.20 323.03,143.10 320.20,146.09 305.28,152.17" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="325.06,142.26 339.95,136.15 337.16,139.17 322.23,145.26" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="341.99,135.32 356.88,129.21 354.12,132.26 339.19,138.35" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="304.73,152.73 319.66,146.66 316.83,149.65 301.88,155.70" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="321.70,145.83 336.63,139.75 333.83,142.77 318.87,148.82" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="338.66,138.92 353.59,132.85 350.82,135.90 335.87,141.95" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="301.33,156.26 316.30,150.22 313.47,153.21 298.48,159.22" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="318.34,149.39 333.30,143.35 330.50,146.37 315.51,152.39" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="335.34,142.52 350.30,136.48 347.53,139.53 332.54,145.55" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="297.94,159.79 312.93,153.78 310.10,156.77 295.08,162.75" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="314.97,152.96 329.97,146.94 327.17,149.97 312.15,155.95" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="332.01,146.12 347.01,140.11 344.24,143.16 329.22,149.15" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="294.54,163.32 309.56,157.34 306.74,160.33 291.68,166.28" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="311.61,156.52 326.64,150.54 323.84,153.56 308.79,159.52" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="328.69,149.73 343.71,143.75 340.95,146.80 325.89,152.75" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="177.85,212.55 229.24,192.33 208.09,212.73 156.04,232.29" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="178.59,212.41 193.67,206.48 190.64,209.27 175.54,215.17" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="195.72,205.67 210.80,199.74 207.81,202.56 192.70,208.47" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="212.86,198.93 227.93,193.00 224.97,195.86 209.87,201.76" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="174.96,215.70 190.07,209.80 187.04,212.59 171.91,218.46" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="192.13,209.00 207.24,203.10 204.24,205.92 189.11,211.79" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="209.30,202.30 224.40,196.40 221.44,199.25 206.31,205.12" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="171.32,218.99 186.46,213.13 183.44,215.92 168.27,221.76" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="188.53,212.33 203.67,206.46 200.68,209.29 185.51,215.12" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="205.74,205.66 220.88,199.80 217.91,202.65 202.74,208.49" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="167.69,222.28 182.86,216.45 179.84,219.24 164.64,225.05" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="184.93,215.66 200.11,209.82 197.11,212.65 181.91,218.45" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="202.17,209.03 217.35,203.20 214.38,206.05 199.18,211.86" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="164.06,225.58 179.26,219.78 176.24,222.57 161.00,228.34" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="181.34,218.98 196.54,213.18 193.55,216.01 178.31,221.78" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="198.61,212.39 213.82,206.59 210.86,209.45 195.62,215.22" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="160.42,228.87 175.66,223.10 172.64,225.89 157.37,231.63" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="177.74,222.31 192.98,216.55 189.98,219.37 174.72,225.11" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="195.05,215.76 210.29,209.99 207.33,212.85 192.06,218.59" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="233.11,190.80 284.50,170.58 264.05,191.69 212.00,211.25" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="233.86,190.67 248.93,184.74 246.01,187.64 230.90,193.54" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="250.99,183.94 266.07,178.01 263.17,180.93 248.07,186.83" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="268.12,177.20 283.20,171.27 280.34,174.22 265.23,180.12" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="230.34,194.08 245.45,188.19 242.52,191.08 227.39,196.95" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="247.51,187.38 262.62,181.49 259.72,184.41 244.59,190.28" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="264.68,180.68 279.79,174.79 276.92,177.74 261.79,183.61" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="226.83,197.49 241.97,191.63 239.04,194.52 223.87,200.36" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="244.03,190.83 259.17,184.97 256.28,187.89 241.11,193.73" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="261.24,184.17 276.38,178.30 273.51,181.25 258.35,187.09" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="223.31,200.90 238.48,195.07 235.56,197.96 220.36,203.77" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="240.55,194.28 255.73,188.44 252.83,191.37 237.63,197.17" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="257.80,187.65 272.97,181.82 270.10,184.77 254.90,190.58" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="219.79,204.31 235.00,198.51 232.07,201.41 216.84,207.18" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="237.07,197.72 252.28,191.92 249.38,194.85 234.15,200.62" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="254.35,191.13 269.56,185.33 266.69,188.29 251.46,194.06" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="216.28,207.72 231.52,201.96 228.59,204.85 213.33,210.59" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="233.59,201.17 248.83,195.40 245.94,198.32 230.67,204.07" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="250.91,194.62 266.15,188.85 263.28,191.80 248.02,197.54" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="288.37,169.06 339.76,148.84 320.02,170.66 267.97,190.22" fill="#080f1c" stroke="#a0aab4" stroke-width=".8"/><polygon points="289.12,168.94 304.20,163.01 301.37,166.00 286.27,171.90" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="306.26,162.20 321.33,156.27 318.54,159.30 303.43,165.20" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="323.39,155.46 338.47,149.54 335.70,152.59 320.60,158.49" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="285.73,172.47 300.84,166.57 298.01,169.56 282.87,175.43" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="302.90,165.77 318.00,159.87 315.21,162.89 300.07,168.76" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="320.07,159.07 335.17,153.17 332.41,156.22 317.27,162.09" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="282.33,176.00 297.47,170.13 294.64,173.12 279.47,178.96" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="299.53,169.33 314.68,163.47 311.88,166.49 296.71,172.33" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="316.74,162.67 331.88,156.80 329.12,159.86 313.95,165.69" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="278.93,179.52 294.10,173.69 291.28,176.68 276.08,182.49" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="296.17,172.90 311.35,167.06 308.55,170.09 293.35,175.89" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="313.42,166.27 328.59,160.44 325.82,163.49 310.62,169.29" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="275.53,183.05 290.74,177.25 287.91,180.24 272.68,186.02" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="292.81,176.46 308.02,170.66 305.22,173.68 289.99,179.46" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="310.09,169.87 325.30,164.07 322.53,167.12 307.30,172.90" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="272.14,186.58 287.37,180.81 284.55,183.80 269.28,189.55" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="289.45,180.03 304.69,174.26 301.89,177.28 286.63,183.02" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><polygon points="306.77,173.47 322.00,167.70 319.24,170.76 303.97,176.50" fill="url(#pv)" stroke="#63778d" stroke-width=".13"/><g transform="translate(518 245) scale(.72)"><rect x="-4" y="3" width="35" height="61" rx="6" fill="#26313b"/><rect width="35" height="60" rx="6" fill="url(#inv)"/><text x="17.5" y="24" font-size="5.7" text-anchor="middle" fill="#28343c" font-family="Arial">SUNGROW</text><rect x="4" y="37" width="2" height="13" rx="1" fill="#52e6a4"/><path d="M12 60v12m12-12v12" stroke="#33434b" stroke-width="2"/></g><path id="sunwire" class="wire" style="--c:#ffdb49" d="M300 43 H510 Q530 43 530 63 V245"/><path class="pulse" d="M300 43 H510 Q530 43 530 63 V245"/><path id="batwire" class="wire" style="--c:#54e6ba" d="M530 365 V297"/><path class="pulse" d="M530 365 V297"/><path id="housewire" class="wire" style="--c:#4ade80" d="M518 267 H480 Q465 267 465 282 V310 H95"/><path class="pulse" d="M518 267 H480 Q465 267 465 282 V310 H95"/><path id="gridwire" class="wire" style="--c:#b5ddff" d="M543 267 H575 Q588 267 588 280 V510 Q588 525 573 525 H315 Q300 525 300 540 V562"/><path class="pulse" d="M543 267 H575 Q588 267 588 280 V510 Q588 525 573 525 H315 Q300 525 300 540 V562"/><path id="housegridwire" class="wire" style="--c:#b5ddff" d="M300 562 V540 Q300 525 285 525 H105 Q90 525 90 510 V303"/><path class="pulse" d="M300 562 V540 Q300 525 285 525 H105 Q90 525 90 510 V303"/></svg><div class="node solar" style="left:50%;top:7%"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><b id="s2">—</b></div><div class="node house" style="left:15%;top:49%"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 11 12 2l10 9M5 9v13h5v-8h4v8h5V9"/></svg><b id="h2">—</b></div><div class="node battery" style="left:88%;top:59%"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="19" rx="2"/><path d="M10 1h4"/><rect class="charge" x="9" y="7" width="6" height="13" rx="1" fill="currentColor" stroke="none"/></svg><b id="b2">—</b><span id="bp2">—</span></div><div class="node grid" style="left:50%;top:91%"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 5 23m7-21 7 21M4 8h16M2 13h20M7 16l10 5M17 16 7 21M8 8l8 5m0-5-8 5"/></svg><b id="g2">—</b></div></div><section class="details"><div class="panel"><h2>Batterijgegevens</h2><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5Z"/></svg>Gezondheid</span> <b id="health">—</b></div><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V4a2 2 0 0 1 4 0v10a5 5 0 1 1-4 0Z M12 9v9"/></svg>Temperatuur</span> <b id="temp">—</b></div><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7Z"/></svg>Spanning</span> <b id="voltage">—</b></div><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>Stroom</span> <b id="current">—</b></div></div><div class="panel"><h2>Productie</h2><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>Vandaag</span> <b id="day">—</b></div><div class="line"><span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V13m5 8V9m5 12V5m5 16V2"/></svg>Totaal</span> <b id="total">—</b></div></div><div class="panel" id="elec-panel" tabindex="0" role="button" aria-label="Elektriciteitskosten en maanddiagram openen">
+<h2>⚡ Elektriciteitskost</h2>
+<div class="line"><span>Vandaag</span><b id="elec-day">—</b></div>
+<div class="line"><span>Deze maand</span><b id="elec-month">—</b></div>
+<div class="line elec-year-line"><span>Afrekenperiode</span><b id="elec-year">—</b></div>
+<div class="elec-track" aria-label="Netto jaarkost ten opzichte van budget en prognose"><i id="elec-fill"></i><i id="elec-zero"></i><i id="elec-budget" hidden></i><i id="elec-forecast" hidden></i></div>
+<div class="elec-scale"><span id="elec-min"></span><span id="elec-max"></span></div>
+<small id="elec-status">P1 verbinden…</small>
+</div></section><section class="utility-grid"><article class="panel" style="--utility:#f4a261" id="util-gas"><h2>♨ Gasverbruik</h2><small>Deze maand</small><div class="utility-value-row"><strong data-month>—</strong><div class="utility-cost" data-cost-month>—</div></div><hr><small>Huidige afrekenperiode</small><div class="utility-value-row"><strong data-year>—</strong><div class="utility-cost" data-cost-year>—</div></div><small data-period></small><hr><div class="utility-ref"><progress max="100" value="0"></progress><i class="utility-mark avg"></i><i class="utility-mark own"></i><i class="utility-mark forecast" hidden></i><div class="utility-numbers"><span>1.490</span><span>1.532</span></div></div><small data-percent hidden>—</small><small data-status>Verbinden…</small><details><summary>Instellingen / historiek</summary><label>Verbruik deze maand (m³)<input data-input-month type="number" min="0" step="0.001"></label><label>Verbruik afrekenperiode (m³)<input data-input-year type="number" min="0" step="0.001"></label><button data-save>Beginwaarden bewaren</button><hr><small data-creg-status></small><small data-gas-current></small><label style="display:flex;align-items:center;gap:6px"><input id="gas-creg-auto" type="checkbox" style="width:auto"> Automatisch sociaal tarief gas en elektriciteit</label><label>Variabel tarief (€/m³ incl. btw)<input data-rate type="number" min="0" step="0.000001"></label><label>Vaste kosten (€/jaar incl. btw)<input data-fixed type="number" min="0" step="0.01"></label><button data-save-price>Tarieven bewaren</button><small>Sociaal tarief CREG per kwartaal × omrekenfactor 11,4672 kWh/m³, met geschatte accijnzen. Afgesloten maanden gebruiken hun kwartaaltarief.</small><div data-history></div></details></article><article class="panel" style="--utility:#67c9f5" id="util-water"><h2>💧 Waterverbruik</h2><small>Deze maand</small><div class="utility-value-row"><strong data-month>—</strong><div class="utility-cost" data-cost-month>—</div></div><hr><small>Huidige afrekenperiode</small><div class="utility-value-row"><strong data-year>—</strong><div class="utility-cost" data-cost-year>—</div></div><small data-period></small><hr><div class="utility-ref"><progress max="100" value="0"></progress><i class="utility-mark avg"></i><i class="utility-mark own"></i><i class="utility-mark forecast" hidden></i><div class="utility-numbers"><span>108.000</span><span>127.000</span></div></div><small data-percent hidden>—</small><small data-status>Verbinden…</small><details><summary>Instellingen / historiek</summary><label>Verbruik deze maand (L)<input data-input-month type="number" min="0" step="1"></label><label>Verbruik afrekenperiode (L)<input data-input-year type="number" min="0" step="1"></label><button data-save>Beginwaarden bewaren</button><hr><label>Variabel tarief (€/m³ incl. btw)<input data-rate type="number" min="0" step="0.000001"></label><label>Vaste kosten (€/jaar incl. btw)<input data-fixed type="number" min="0" step="0.01"></label><button data-save-price>Tarieven bewaren</button><small>Historische tarieven als startwaarde; kosten naar rato van verstreken dagen.</small><div data-history></div></details></article></section><footer><span id="status" role="status">Verbinden…</span><button id="refresh">Vernieuwen</button></footer></main><dialog id="monthly-chart" aria-labelledby="chart-title"><div class="chart-head"><h2 id="chart-title"></h2><button id="chart-close" type="button">Sluiten ×</button></div><div class="chart-head"><button id="chart-prev" type="button" aria-label="Vorig jaar">‹</button><b id="chart-year"></b><button id="chart-next" type="button" aria-label="Volgend jaar">›</button></div><div id="chart-plot"></div><small>Stippenlijn = jaargemiddelde / 12 · — = onbekend</small><div id="chart-info" aria-live="polite">Tik op een maand voor verbruik en kosten.</div><details id="chart-edit"><summary>Maandhistoriek invoeren / corrigeren</summary><select id="chart-month" aria-label="Maand"></select> <input id="chart-value" type="number" min="0" step="0.001" placeholder="m³" aria-label="Verbruik"> <button id="chart-save" type="button">Bewaren</button><small>Neem afgesloten maanden over uit HomeWizard. Lege maanden zijn onbekend.</small><small id="chart-feedback" aria-live="polite"></small></details></dialog><dialog id="elec-dialog">
+<div class="elec-heading"><h2>⚡ Elektriciteitskost per maand</h2><button id="elec-close" type="button">Sluiten ×</button></div>
+<div class="elec-heading"><button id="elec-prev">‹</button><b id="elec-chart-year"></b><button id="elec-next">›</button></div>
+<div id="elec-chart"></div>
+<small>Oranje = nettokost · groen = netto-opbrengst · — = onbekend</small>
+<div id="elec-detail" aria-live="polite">Tik op een maand voor afname, injectie en kosten.</div>
+<details id="elec-settings"><summary>Instellingen / historiek</summary><label style="display:flex;flex-direction:row;align-items:center;gap:8px"><input id="creg-auto" style="width:auto" type="checkbox" checked> Automatisch sociaal tarief gas en elektriciteit</label><small data-creg-status></small><small>CREG-energie- en netprijzen wisselen elk kwartaal; accijnzen en dag/nachtverhouding zijn geschat uit de afrekening. Injectievergoeding blijft apart instelbaar. Voorbije maanden gebruiken hun kwartaaltarief waar de metingen beschikbaar zijn.</small>
+<div class="elec-form">
+<label>Afname (€/kWh, incl. variabele netkosten, heffingen en btw)<input id="elec-rate" type="number" step="0.0001" min="0"></label>
+<label>Injectievergoeding (€/kWh)<input id="elec-injrate" type="number" step="0.0001"></label>
+<label>Vaste kosten per jaar (incl. geraamd capaciteitstarief)<input id="elec-fixed" type="number" step="0.01" min="0"></label>
+<label>Start afrekenperiode (dag en maand)<input id="elec-start" type="date"></label>
+<label>Jaarbudget (€; optioneel)<input id="elec-target" type="number" step="1" min="0"></label>
+</div>
+<button id="elec-save-settings">Instellingen bewaren</button>
+<small>Starttarieven: gemiddeld sociaal tarief Q4 2026 op basis van de jaarafrekening. Jaarbudget: raming Mega. De berekening is een schatting met de ingevulde gemiddelde tarieven. Bij automatische kwartaalprijzen gebruiken afgesloten maanden hun eigen kwartaaltarief. Bij manuele tarieven worden oudere kosten herberekend. Lichtgroene stippellijn = lineaire prognose (seizoenen kunnen afwijken); witte stippellijn = jaarbudget.</small>
+<hr>
+<b>Beginwaarden uit HomeWizard</b>
+<small id="elec-period-label"></small>
+<div class="elec-form">
+<label>Afname deze maand (kWh)<input id="elec-seed-mi" type="number" min="0" step="0.001"></label>
+<label>Injectie deze maand (kWh)<input id="elec-seed-me" type="number" min="0" step="0.001"></label>
+<label>Afname afrekenperiode (kWh)<input id="elec-seed-yi" type="number" min="0" step="0.001"></label>
+<label>Injectie afrekenperiode (kWh)<input id="elec-seed-ye" type="number" min="0" step="0.001"></label>
+</div>
+<button id="elec-save-seed">Beginwaarden bewaren</button>
+<small>De meterstanden van 30/11/2026 worden automatisch gebruikt als ze aansluiten bij de live P1-tellers. Anders: vul beide actuele waarden uit HomeWizard in.</small>
+<hr>
+<b>Afgesloten maand invoeren / corrigeren</b>
+<div class="elec-form">
+<label>Maand<select id="elec-history-month"></select></label>
+<label>Afname (kWh)<input id="elec-history-i" type="number" min="0" step="0.001"></label>
+<label>Injectie (kWh)<input id="elec-history-e" type="number" min="0" step="0.001"></label>
+</div>
+<button id="elec-save-history">Maand bewaren</button>
+<small>Maandhistoriek staat los van de beginwaarde van de afrekenperiode.</small>
+<div id="elec-feedback" role="status"></div>
+</details>
+</dialog>
+<!-- PDF.js license:
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+--><script id="creg-social-script">(()=>{
+ const key='piawavi-creg-rates-v1', endpoint='https://piawavi-creg.pietvaneetvelde.workers.dev/';
+ const base={
+  '2026-Q2':{day:0.25468,night:0.2425598,gas:0.04746},
+  '2026-Q3':{day:0.267968,night:0.233274,gas:0.0545794},
+  '2026-Q4':{day:0.26851,night:0.25660,gas:0.06082},
+  '2027-Q1':{day:0.29536,night:0.28226,gas:0.06500}
+ };
+ // Q2/Q3 estimates from invoice components (6% VAT); Q4/Q1 published CREG totals.
+ // Extra accijnzen: estimate per kWh from the last invoice, already including VAT.
+ const extras={electricity:2.73/415.15*1.06,gas:19.60/6560.16*1.06};
+ const gasConversion=11.4672, dayShare=118.51/(118.51+150.08);
+ const date=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const q=d=>d.slice(0,4)+'-Q'+Math.ceil(+d.slice(5,7)/3);
+ let stored={rates:{},checked:{}},busy=false,attempt=0,lastQuarter=null;
+ try{const x=JSON.parse(localStorage.getItem(key)||'null');if(x&&x.rates&&x.checked)stored=x}catch{}
+ const valid=v=>v&&['day','night','gas'].every(k=>typeof v[k]==='number'&&v[k]>0&&v[k]<2);
+ const current=id=>valid(stored.rates[id])?stored.rates[id]:base[id];
+ function rate(kind,d){
+  if(typeof d!=='string')d=date(d||new Date()); const id=q(d),v=current(id);
+  if(!valid(v))return null;
+  return kind==='gas'?(v.gas+extras.gas)*gasConversion:v.day*dayShare+v.night*(1-dayShare)+extras.electricity;
+ }
+ function status(){
+  const id=q(date(new Date())),v=current(id);
+  const old=Object.keys({...base,...stored.rates}).filter(k=>k<=id&&valid(current(k))).sort().pop();
+  const used=valid(v)?id:old;
+  const msg=used?'CREG · '+used+(used===id?(stored.checked[id]?' · gecontroleerd':' · gepubliceerd tarief'):' · wacht op nieuw tarief'):'CREG · tarief niet beschikbaar';
+  document.querySelectorAll('[data-creg-status]').forEach(x=>x.textContent=enabled?msg+(stored.checked[used]?' · '+stored.checked[used]:''):'Handmatig tarief');
+ }
+ window.piawaviSocialRate=(kind,d)=>{let r=rate(kind,d);if(r!==null)return r;const id=q(typeof d==='string'?d:date(d||new Date()));const old=Object.keys({...base,...stored.rates}).filter(k=>k<=id&&valid(current(k))).sort().pop();if(!old)return null;return rate(kind,old.slice(0,4)+'-'+String((+old.slice(-1)-1)*3+1).padStart(2,'0')+'-01')};
+ window.piawaviSocialSplit=(d)=>{const id=q(d),chosen=current(id)||current(Object.keys({...base,...stored.rates}).filter(k=>k<=id&&valid(current(k))).sort().pop());return valid(chosen)?[chosen.day+extras.electricity,chosen.night+extras.electricity]:null};
+ window.piawaviSocialStatus=status;
+ let enabled=true;try{enabled=localStorage.getItem('piawavi-creg-auto')!=='0'}catch{}
+ window.piawaviSocialEnabled=()=>enabled;
+ window.piawaviSocialToggle=v=>{enabled=!!v;try{localStorage.setItem('piawavi-creg-auto',enabled?'1':'0')}catch{};window.dispatchEvent(new Event('piawavi-creg-update'));status()};
+
+ // Official PDF text: first electric total is single, second day, third night.
+ function parsePDFText(text,kind,year,quarter){
+  text=text.replace(/\s+/g,' ').replace(/\u00a0/g,' ');
+  if(!text.includes(String(year))||!new RegExp('(?:'+quarter+'\\s*(?:ste|de|e)?\\s*kwartaal|'+quarter+'\\s*kwartaal)','i').test(text))throw Error('Kwartaal niet verifieerbaar');
+  const regex=/Totaal\s*\(\s*(?:€\s*cent|c\s*€|€\s*\/\s*cent)\s*\/\s*kWh\s*\)\s*([0-9]+[,.][0-9]{2,3})\s*([0-9]+[,.][0-9]{2,3})/gi;
+  const hits=[...text.matchAll(regex)].map(m=>Number(m[2].replace(',','.'))/100);
+  if(kind==='gas'){if(hits.length!==1||hits[0]<.005||hits[0]>.5)throw Error('Onverwachte gastabel');return hits[0]}
+  if(hits.length<3||hits.length>4||Math.abs(hits[0]-hits[1])>.0001||hits.slice(0,3).some(x=>x<.02||x>1.5))throw Error('Onverwachte elektriciteitstabel');
+  return {day:hits[1],night:hits[2]};
+ }
+ let pdfPromise;
+ function loadPdf(){if(!pdfPromise)pdfPromise=(async()=>{
+    const pdf=await import('./creg-pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc=new URL('./creg-pdf.worker.min.mjs',location.href).href;return pdf;
+  })().catch(err=>{pdfPromise=null;throw err});return pdfPromise}
+ async function readPdf(fuel,year,quarter){
+  const u=new URL(endpoint);u.searchParams.set('fuel',fuel);u.searchParams.set('year',year);u.searchParams.set('quarter',quarter);
+  const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error('CREG pdf niet bereikbaar');
+  const data=new Uint8Array(await r.arrayBuffer()),pdf=await loadPdf(),doc=await pdf.getDocument({data,isEvalSupported:false,disableFontFace:true,useSystemFonts:false}).promise;
+  try{const page=await doc.getPage(1),content=await page.getTextContent();return parsePDFText(content.items.map(t=>t.str||'').join(' '),fuel,year,quarter)}finally{await doc.destroy()}
+ }
+ async function refresh(){
+  status();const id=q(date(new Date()));if(lastQuarter!==id){lastQuarter=id;window.dispatchEvent(new Event('piawavi-creg-update'))}if(busy||stored.checked[id]||Date.now()-attempt<3600000)return;busy=true;attempt=Date.now();
+  const year=+id.slice(0,4),quarter=+id.slice(-1);
+  try{const [e,g]=await Promise.all([readPdf('electricity',year,quarter),readPdf('gas',year,quarter)]);let v={...e,gas:g};if(!valid(v))throw Error('Ongeldig tarief');
+   stored.rates[id]=v;stored.checked[id]=date(new Date());try{localStorage.setItem(key,JSON.stringify(stored))}catch{}status();window.dispatchEvent(new Event('piawavi-creg-update'));
+  }catch{status()}finally{busy=false}
+ }
+ window.addEventListener('pageshow',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,3600000);setTimeout(refresh,1000);
+ // Called by existing monitors: split a year by completed months when those quantities are known.
+ window.piawaviSocialCost=(kind,total,begin,end,monthly,fallback)=>{
+  if(!Number.isFinite(total)||total<0)return null;
+  const r=d=>window.piawaviSocialRate(kind,d)??fallback;
+  if(!Number.isFinite(r(end)))return null;
+  let left=total,sum=0;
+  for(const entry of monthly||[]){
+   if(!entry||!Number.isFinite(entry.v)||entry.v<0||entry.id+'-01'<begin||entry.id>=end.slice(0,7)||entry.v>left+0.001)continue;
+   const val=Math.min(left,entry.v);sum+=val*r(entry.id+'-01');left-=val;
+  }
+  return sum+left*r(end);
+ };
+})();
+</script><script id="electricity-script">(()=>{
+ const el=id=>document.getElementById(id), storage='piawavi-electricity-v1', dlg=el('elec-dialog');
+ const day=86400000, num=n=>typeof n==='number'&&Number.isFinite(n), dateKey=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const asDate=s=>new Date(s+'T00:00:00Z'), key=d=>d.toISOString().slice(0,10), add=(s,n)=>key(new Date(+asDate(s)+n*day)), days=(a,b)=>Math.max(0,(+asDate(b)-+asDate(a))/day);
+ const monthNames=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ const defaults={rate:0.262,inj:0.01512,fixed:4.33,start:'12-01',target:278.16};
+ let s={settings:{...defaults},periods:{},history:{},last:null};
+ try{
+  const a=JSON.parse(localStorage.getItem(storage)||'null');
+  if(a){
+   const configured=[a.settings?.rate,a.settings?.inj,a.settings?.fixed].some(num);
+   s={...s,...a,settings:{...defaults,...a.settings}};
+   if(!configured)s.settings={...defaults};
+   else for(const k of ['rate','inj','fixed'])if(!num(s.settings[k]))s.settings[k]=defaults[k];
+  }
+ }catch{}
+ // Afgeronde HomeWizard-maandgegevens. Juni heeft een onbekende begindatum.
+ const imported={
+  '2026-06':{i:1.8,e:18,from:null,partial:true,imported:true},
+  '2026-07':{i:17,e:388,from:'2026-07-01',partial:false,imported:true},
+  '2026-08':{i:20,e:236,from:'2026-08-01',partial:false,imported:true},
+  '2026-09':{i:24,e:150,from:'2026-09-01',partial:false,imported:true},
+  '2026-10':{i:87,e:89,from:'2026-10-01',partial:false,imported:true},
+  '2026-11':{i:182,e:26,from:'2026-11-01',partial:false,imported:true}
+ };
+ for(const [id,m] of Object.entries(imported))if(!s.history[id])s.history[id]=m;
+ let seedWarning=false;
+ // Jaarafrekening van 30/11/2026: som dag- en nachttellers, afgerond op 0,1 kWh.
+ const invoiceBase={i:3506.5+3777.2,e:2568.9+941.4,id:'2026-12-01'};
+ function applyInvoiceBase(last,periodIDs){
+  if(last.date<'2026-12-23'||last.date>'2026-12-31'||s.settings.start!=='12-01')return;
+  const need=['month','year'].filter(k=>periodIDs[k]===invoiceBase.id&&s.periods[k]?.partial);
+  if(!need.length){seedWarning=false;return;}
+  const di=last.i-invoiceBase.i,de=last.e-invoiceBase.e;
+  // Controleer of live tellers plausibel aansluiten bij HomeWizard op 23/12.
+  const allowed=di>=180&&di<=500&&de>=-0.1&&de<=100;
+  if(!allowed){seedWarning=true;return;}
+  if(de<0){seedWarning=true;return;}
+  seedWarning=false;
+  for(const k of need)s.periods[k]={id:invoiceBase.id,i:invoiceBase.i,e:invoiceBase.e,from:invoiceBase.id,partial:false,invoice:true};
+ }
+ let selected=null,chartYear=Number(dateKey(new Date()).slice(0,4)),offline=true;
+ const money=n=>num(n)?n.toLocaleString('nl-BE',{style:'currency',currency:'EUR'}):'—';
+ const short=n=>num(n)?n.toLocaleString('nl-BE',{maximumFractionDigits:0}):'—';
+ const kwh=n=>num(n)?n.toLocaleString('nl-BE',{maximumFractionDigits:2})+' kWh':'—';
+ function persist(){try{localStorage.setItem(storage,JSON.stringify(s));return true}catch{return false}}
+ function billStart(d){let y=+d.slice(0,4),start=y+'-'+s.settings.start;if(d<start)start=(y-1)+'-'+s.settings.start;return start}
+ function billEnd(start){return (+start.slice(0,4)+1)+start.slice(4)}
+ function ids(d){return {day:d,month:d.slice(0,7)+'-01',year:billStart(d)}}
+ function rates(){return [s.settings.rate,s.settings.inj,s.settings.fixed].every(num)}
+ function net(i,e,n,yearDays,asof,importOverride=null){if(!rates()||!num(i)||!num(e))return null;const auto=window.piawaviSocialEnabled?.(),r=auto?(window.piawaviSocialRate('electricity',asof)||s.settings.rate):s.settings.rate;let fixed=auto?0:s.settings.fixed*n/yearDays,importCost=num(importOverride)?importOverride:i*r;return {i,e,import:importCost,credit:e*s.settings.inj,fixed,total:importCost-e*s.settings.inj+fixed}}
+ function counter(p,dir){let v=p['total_power_'+dir+'_kwh'];if(num(v)&&v>=0)return v;let f=['t1','t2'].map(t=>p['total_power_'+dir+'_'+t+'_kwh']).filter(x=>num(x)&&x>=0);return f.length===2?f.reduce((a,b)=>a+b,0):null}
+ function measure(period,last=s.last){if(!period||!last||last.i<period.i||last.e<period.e)return null;return {i:last.i-period.i,e:last.e-period.e,from:period.from,partial:period.partial}}
+  function splitCost(amount,asof,rec){
+   const r=window.piawaviSocialRate('electricity',asof)??s.settings.rate,split=window.piawaviSocialSplit?.(asof);
+   if(!split||!rec?.a?.every(num))return amount*r;
+   const [a,b]=rec.a;if(a+b>amount+.02)return amount*r;
+   return a*split[0]+b*split[1]+Math.max(0,amount-a-b)*r;
+  }
+  function cost(m,start,end,yearDays,year=false){
+   if(!m)return null;const asof=add(end,-1),auto=window.piawaviSocialEnabled?.();let override=null;
+   if(auto){const archive=window.piawaviRegisters?.get()||{days:{},months:{}};
+    if(year&&start.endsWith('-01')&&!m.partial){
+     let left=m.i;override=0;
+     const records=Object.entries(s.history).filter(([id,h])=>!h.partial&&id+'-01'>=start&&id<asof.slice(0,7)).sort();
+     for(const [id,h] of records){if(!num(h.i)||h.i>left+.002)continue;override+=splitCost(h.i,id+'-01',archive.months[id]);left-=h.i;}
+     const cur=monthData(asof.slice(0,7)),v=cur&&num(cur.i)&&cur.i<=left+.002?Math.min(left,cur.i):0;
+     override+=splitCost(v,asof,archive.months[asof.slice(0,7)])+Math.max(0,left-v)*(window.piawaviSocialRate('electricity',asof)??s.settings.rate);
+    }else if(!year){const rec=days(start,end)<=1&&start.length===10?archive.days[start]:archive.months[start.slice(0,7)];
+     // A newly started archive is only applicable if its covered interval belongs to this measurement.
+     override=splitCost(m.i,asof,rec);
+    }
+   }
+   return net(m.i,m.e,days(m.from||start,end),yearDays,asof,override)
+  }
+ function seedDay(last,d){
+  try{const h=JSON.parse(localStorage.getItem('piawavi-p1-v6')||'null');if(h?.date===d&&[h.lastImp,h.lastExp,h.totalImp,h.totalExp].every(num)&&last.i>=h.lastImp&&last.e>=h.lastExp)return {i:h.lastImp-h.totalImp,e:h.lastExp-h.totalExp,from:d,partial:h.started!=='00:00'}}catch{}
+  return null;
+ }
+ function ingest(p,now=new Date()){
+  window.piawaviRegisters?.ingest(p,now.getTime());const i=counter(p,'import'),e=counter(p,'export');if(!num(i)||!num(e)){offline=true;draw();return;}
+  const d=dateKey(now),last={i,e,date:d,at:now.getTime()},prev=s.last,periodIDs=ids(d);
+  const reset=prev&&(i<prev.i||e<prev.e);
+  for(const [kind,id] of Object.entries(periodIDs)){
+   let old=s.periods[kind];
+   if(!old||old.id!==id||reset){
+    if(kind==='month'&&old&&old.id!==id&&!reset){let m=measure(old,prev);if(m)s.history[old.id.slice(0,7)]={...m,partial:m.partial||prev.date!==add(id,-1)}}
+    const boundary=prev&&prev.date===add(id,-1)&&!reset;
+    const base=boundary?prev:last;
+    s.periods[kind]={id,i:base.i,e:base.e,from:boundary?id:d,partial:!boundary};
+    if(kind==='day'&&!reset){let home=seedDay(last,d);if(home)s.periods[kind]={id,...home}}
+   }
+  }
+   const archive=window.piawaviRegisters?.get();
+   if(archive){
+    for(const [id,r] of Object.entries(archive.months||{})){
+     if(id>=d.slice(0,7)||!r.full||!r.base||!r.end||r.end.i<r.base.i||r.end.e<r.base.e)continue;
+     // Last measurement must have been on the last day of the month.
+     const next=key(new Date(Date.UTC(+id.slice(0,4),+id.slice(5),1)));
+     if(dateKey(new Date(r.end.t))!==add(next,-1))continue;
+     if(!s.history[id]||s.history[id].partial)s.history[id]={i:r.end.i-r.base.i,e:r.end.e-r.base.e,from:id+'-01',partial:false};
+    }
+    for(const [kind,r] of [['day',archive.days?.[d]],['month',archive.months?.[d.slice(0,7)]],['year',archive.months?.[periodIDs.year.slice(0,7)]]]){
+     if(s.periods[kind]?.partial&&r?.full&&r.base&&r.base.i<=i&&r.base.e<=e&&(kind!=='year'||periodIDs.year.endsWith('-01'))){
+      s.periods[kind]={id:periodIDs[kind],i:r.base.i,e:r.base.e,from:periodIDs[kind],partial:false};
+     }
+    }
+   }
+   applyInvoiceBase(last,periodIDs);s.last=last;offline=false;persist();draw();
+ }
+ function display(id,v){let x=el(id);x.textContent=v?'≈ '+money(v.total):'—';x.classList.toggle('elec-positive',!!v&&v.total>0);x.classList.toggle('elec-negative',!!v&&v.total<0)}
+ function draw(){
+  const today=dateKey(new Date()),d=s.last?.date||today,periodIDs=ids(today),end=add(d,1),y=periodIDs.year,yd=days(y,billEnd(y));
+  const values={};
+  for(const kind of ['day','month','year']){let p=s.periods[kind],m=p?.id===periodIDs[kind]?measure(p):null;values[kind]=cost(m,periodIDs[kind],end,yd,kind==='year');display('elec-'+kind,values[kind]);}
+  const current=values.year?.total,ym=s.periods.year,elapsed=days(y,end),forecast=num(current)&&ym&&!ym.partial&&elapsed>=7?current*yd/elapsed:null,target=s.settings.target;
+  const min=Math.min(-10,num(current)?current*1.1:0,num(forecast)?forecast*1.1:0),max=Math.max(10,num(current)?current*1.1:0,num(forecast)?forecast*1.1:0,num(target)?target*1.08:0,Math.abs(min)*2);
+  const pos=v=>100*(v-min)/(max-min)+'%',z=pos(0);
+  el('elec-zero').style.left=z;
+  el('elec-fill').style.left=pos(num(current)?Math.min(0,current):0);el('elec-fill').style.width=num(current)?100*Math.abs(current)/(max-min)+'%':'0';el('elec-fill').style.background=current<0?'#65e4aa':'#f4a261';
+  for(const [id,v] of [['elec-budget',target],['elec-forecast',forecast]]){let a=el(id);a.hidden=!num(v);if(num(v))a.style.left=pos(v);}
+  el('elec-min').textContent=num(current)?'€ '+short(min):'';el('elec-max').textContent=num(current)?'€ '+short(max):'';
+  const incomplete=['day','month','year'].some(k=>s.periods[k]?.partial);
+  el('elec-status').textContent=!rates()?'Tik voor tarieven':!s.last?'P1 verbinden…':offline?'P1 offline · laatste meting':seedWarning?'Beginwaarden controleren':incomplete?'≈ deels gemeten · tik voor details':'≈ P1 · tik voor details';
+  if(dlg.open)drawChart();
+ }
+ function monthData(id){
+  const cur=s.periods.month;
+  if(cur?.id.slice(0,7)===id&&s.last){const m=measure(cur);return m?{...m,live:true}:null;}
+  return s.history[id]||null;
+ }
+ function monthCost(id,m){
+  if(!m||(m.partial&&!m.from))return null;const start=id+'-01',next=key(new Date(Date.UTC(+id.slice(0,4),+id.slice(5),1))),end=m.live?add(s.last.date,1):next;
+  // De uniforme jaarlijkse vaste kosten worden per kalenderdag naar rato verdeeld.
+  const yr=billStart(start),yd=days(yr,billEnd(yr));return cost(m,start,end,yd);
+ }
+ function svgNode(tag,attrs={},txt){let x=document.createElementNS('http://www.w3.org/2000/svg',tag);for(let [k,v] of Object.entries(attrs))x.setAttribute(k,v);if(txt!==undefined)x.textContent=txt;return x;}
+ function drawChart(){
+  el('elec-chart-year').textContent=chartYear;el('elec-next').disabled=chartYear>=+dateKey(new Date()).slice(0,4);
+  const arr=monthNames.map((_,i)=>{let id=chartYear+'-'+String(i+1).padStart(2,'0'),m=monthData(id);return {id,m,c:monthCost(id,m)}});
+  let lo=Math.min(0,...arr.map(x=>x.c?.total??0)),hi=Math.max(0,...arr.map(x=>x.c?.total??0)),mag=Math.max(10,hi-lo),step=10**Math.floor(Math.log10(mag/4)),interval=[1,2,5,10].map(n=>n*step).find(n=>n>=mag/4)||step*10;
+  lo=Math.min(-interval,Math.floor(lo/interval)*interval);hi=Math.max(interval,Math.ceil(hi/interval)*interval);
+  const svg=svgNode('svg',{viewBox:'0 0 390 200',role:'group','aria-label':'Maandkosten in euro'}),Y=v=>10+(hi-v)/(hi-lo)*155,zero=Y(0);
+  for(let v=lo;v<=hi+interval*.001;v+=interval){svg.append(svgNode('line',{x1:42,x2:386,y1:Y(v),y2:Y(v),stroke:v===0?'#eaf5ff':'#ffffff30','stroke-width':v===0?1.3:0.6}),svgNode('text',{x:38,y:Y(v)+3,'text-anchor':'end',fill:'#eaf5ff','font-size':9},short(v)))}
+  svg.append(svgNode('text',{x:5,y:10,fill:'#fff','font-size':9},'€'));
+  arr.forEach((v,i)=>{const x=43+i*28.5,g=svgNode('g',{tabindex:0,role:'button','aria-label':monthNames[i]+' '+chartYear+' '+money(v.c?.total),style:'cursor:pointer'});g.append(svgNode('rect',{x,y:5,width:28,height:180,fill:selected===i?'#ffffff19':'transparent',rx:3}));if(v.c){let yy=Y(v.c.total);g.append(svgNode('rect',{x:x+4,y:Math.min(yy,zero),width:20,height:Math.max(1,Math.abs(yy-zero)),rx:2,fill:v.c.total<0?'#65e4aa':'#f4a261',opacity:v.m.partial?.65:1}));}else g.append(svgNode('text',{x:x+14,y:zero-4,'text-anchor':'middle',fill:'#abc','font-size':11},'—'));g.append(svgNode('text',{x:x+14,y:182,'text-anchor':'middle',fill:'#eaf5ff','font-size':10},monthNames[i]));const choose=()=>{selected=i;el('elec-history-month').value=i;drawChart()};g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});svg.append(g)});
+   el('elec-chart').replaceChildren(svg);if(selected!==null){
+    const v=arr[selected],m=v.m,c=v.c,box=el('elec-detail');box.replaceChildren();
+    const head=document.createElement('b');head.textContent=new Date(chartYear,selected,1).toLocaleDateString('nl-BE',{month:'long',year:'numeric'});box.append(head);
+    function row(name,value,color='',total=false){const div=document.createElement('div');div.className='elec-detail-row'+(total?' elec-detail-total':'');const a=document.createElement('span'),b=document.createElement('span');a.textContent=name;b.textContent=value;if(color)b.style.color=color;div.append(a,b);box.append(div)}
+    function note(value){const x=document.createElement('div');x.className='elec-detail-note';x.textContent=value;box.append(x)}
+    if(!m){note('Geen verbruiksgegevens');return}
+    row('Afname',kwh(m.i));row('Injectie',kwh(m.e));
+    if(c){row('Afnamekosten',money(c.import));row('Injectievergoeding',money(-c.credit),'#65e4aa');row('Vaste kosten',money(c.fixed));row(c.total<0?'Netto-opbrengst':'Totale nettokost',money(c.total),c.total<0?'#65e4aa':'#f4a261',true)}
+    else note(m.partial&&!m.from?'Geen volledige maandkost (meetduur onbekend)':'Stel tarieven in');
+    const tracked=window.piawaviRegisters?.get()?.months?.[v.id]?.a;
+    if(window.piawaviSocialEnabled?.()&&tracked?.every(num)&&tracked[0]+tracked[1]>0&&tracked[0]+tracked[1]<=m.i+.02)note('P1: dag '+kwh(tracked[0])+' · nacht '+kwh(tracked[1])+(m.i-tracked[0]-tracked[1]>.02?' · overige afname geschat':''));
+    note(['Raming',m.partial?'gedeeltelijke meting'+(m.from?' vanaf '+m.from:' (start onbekend)'):'',m.imported?'afgeronde HomeWizard-gegevens':'P1',m.live?'lopende maand':''].filter(Boolean).join(' · '));
+   }
+
+ }
+ function open(){selected=null;chartYear=+dateKey(new Date()).slice(0,4);el('elec-detail').textContent='Tik op een maand voor afname, injectie en kosten.';if(!dlg.open)dlg.showModal();drawChart()}
+ el('elec-panel').addEventListener('click',open);el('elec-panel').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}});
+ el('elec-close').onclick=()=>dlg.close();el('elec-prev').onclick=()=>{chartYear--;selected=null;el('elec-detail').textContent='Tik op een maand voor details.';drawChart()};el('elec-next').onclick=()=>{if(chartYear<+dateKey(new Date()).slice(0,4))chartYear++;selected=null;el('elec-detail').textContent='Tik op een maand voor details.';drawChart()};
+ const feedback=t=>el('elec-feedback').textContent=t, read=id=>el(id).value===''?null:el(id).valueAsNumber;
+ for(const [id,k] of [['elec-rate','rate'],['elec-injrate','inj'],['elec-fixed','fixed'],['elec-target','target']])el(id).value=s.settings[k]??'';
+ el('elec-start').value=billStart(dateKey(new Date()));
+ el('elec-period-label').textContent='Afrekenperiode: '+billStart(dateKey(new Date()))+' – '+add(billEnd(billStart(dateKey(new Date()))),-1);
+ el('elec-history-month').innerHTML=monthNames.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join('');
+ el('elec-save-settings').onclick=()=>{const rate=read('elec-rate'),inj=read('elec-injrate'),fixed=read('elec-fixed'),target=read('elec-target'),start=el('elec-start').value.slice(5);if(![rate,inj,fixed].every(num)||rate<0||fixed<0||(target!==null&&(!num(target)||target<0))||!/^\d{2}-\d{2}$/.test(start)||start==='02-29'){feedback('Vul geldige tarieven en een startdatum in.');return}if(s.settings.start!==start){s.settings.start=start;if(s.last){const id=billStart(s.last.date);s.periods.year={id,i:s.last.i,e:s.last.e,from:s.last.date,partial:true}}}s.settings={rate:window.piawaviSocialEnabled()?s.settings.rate:rate,inj,fixed:window.piawaviSocialEnabled()?s.settings.fixed:fixed,target,start};feedback(persist()?'Instellingen bewaard.':'Opslag niet beschikbaar.');el('elec-period-label').textContent='Afrekenperiode: '+billStart(dateKey(new Date()))+' – '+add(billEnd(billStart(dateKey(new Date()))),-1);draw()};
+ el('elec-save-seed').onclick=()=>{if(!s.last||offline){feedback('Wacht op een actuele P1-meting.');return}const picks=[];for(const [kind,ii,ee] of [['month','elec-seed-mi','elec-seed-me'],['year','elec-seed-yi','elec-seed-ye']]){let i=read(ii),e=read(ee);if(i===null&&e===null)continue;if(![i,e].every(num)||i<0||e<0||i>s.last.i||e>s.last.e){feedback('Vul beide geldige kWh-waarden per periode in.');return}picks.push({kind,i,e,ii,ee})}if(!picks.length){feedback('Vul minstens één periode in.');return}for(const p of picks){const id=ids(s.last.date)[p.kind];s.periods[p.kind]={id,i:s.last.i-p.i,e:s.last.e-p.e,from:id,partial:false};el(p.ii).value='';el(p.ee).value=''}feedback(persist()?'Beginwaarden bewaard.':'Opslag niet beschikbaar.');draw()};
+ el('elec-save-history').onclick=()=>{let idx=+el('elec-history-month').value,id=chartYear+'-'+String(idx+1).padStart(2,'0'),i=read('elec-history-i'),e=read('elec-history-e');if(![i,e].every(num)||i<0||e<0||id>=dateKey(new Date()).slice(0,7)){feedback('Kies een afgesloten maand en vul beide kWh-waarden in.');return}s.history[id]={i,e,from:id+'-01',partial:false};feedback(persist()?'Maand bewaard.':'Opslag niet beschikbaar.');selected=idx;drawChart()};
+ const autoCheck=el('creg-auto');autoCheck.checked=window.piawaviSocialEnabled();autoCheck.onchange=()=>window.piawaviSocialToggle(autoCheck.checked);
+ function refreshSocial(){autoCheck.checked=window.piawaviSocialEnabled();const auto=window.piawaviSocialEnabled(),r=window.piawaviSocialRate('electricity',dateKey(new Date()));el('elec-rate').readOnly=auto;el('elec-fixed').readOnly=auto;el('elec-rate').value=auto&&num(r)?r.toFixed(5):s.settings.rate??'';el('elec-fixed').value=auto?'0':s.settings.fixed??'';window.piawaviSocialStatus();draw()}
+ window.addEventListener('piawavi-creg-update',refreshSocial);setTimeout(refreshSocial,0);
+ window.piawaviElecIngest=ingest;window.piawaviElecOffline=()=>{offline=true;draw()};draw();
+})();
+</script><script>
+const $=id=>document.getElementById(id), fmt=(v,u,d=0)=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('nl-BE',{maximumFractionDigits:d})+' '+u:'—';let busy=false;function put(id,v,u,d){$(id).textContent=fmt(v,u,d)}function wire(id,v,reverse){$(id).classList.toggle('active',typeof v==='number'&&Math.abs(v)>5);$(id).classList.toggle('reverse',!!reverse)}function render(x){for(const [id,key,u,d] of [['solar','solar','W'],['s2','solar','W'],['house','house','W'],['h2','house','W'],['battery','battery','%',1],['b2','battery','%',1],['grid','grid','W'],['g2','grid','W'],['bp2','battery_power','W'],['health','battery_health','%',1],['temp','battery_temp','°C',1],['voltage','battery_voltage','V',1],['current','battery_current','A',1],['today','solar_today','kWh',1],['day','solar_today','kWh',1],['total','solar_total','kWh',1]])put(id,x[key],u,d);document.querySelectorAll('.charge').forEach(el=>{let n=typeof x.battery==='number'?Math.max(0,Math.min(100,x.battery)):0;el.setAttribute('height',13*n/100);el.setAttribute('y',20-13*n/100)});let b=x.battery_power,g=x.grid; $('mode').textContent=typeof b!=='number'?'—':b>5?'Ontladen · '+fmt(b,'W'):b< -5?'Laden · '+fmt(-b,'W'):'Rust';$('gridmode').textContent=typeof g!=='number'?'—':g>5?'Injectie':g< -5?'Afname':'Geen stroom';const known=v=>typeof v==='number'&&Number.isFinite(v);const complete=[x.solar,x.house,b,g].every(known);const solar=complete?Math.max(0,x.solar):0, discharge=complete?Math.max(0,b):0, charge=complete?Math.max(0,-b):0, load=complete?Math.max(0,x.house):0, imported=complete?Math.max(0,-g):0, exported=complete?Math.max(0,g):0;const direct=Math.min(imported,load), fromInverter=Math.min(load,Math.max(0,solar+discharge-charge-exported));const inverterImport=Math.min(Math.max(0,imported-direct),Math.max(0,charge-solar));wire('sunwire',solar,false);wire('batwire',complete?b:0,b<0);wire('housewire',fromInverter,false);wire('gridwire',exported>5?exported:inverterImport,inverterImport>5&&exported<=5);wire('housegridwire',direct,false)}const embedded=window.parent!==window;function receive(m){render(m.data);$("status").textContent=m.at?"Sungrow · "+new Date(m.at).toLocaleTimeString("nl-BE")+(m.error?" · laatste meting (offline)":Object.values(m.data).some(v=>v===null)?" · onvolledig":" · verbonden"):"Sungrow niet bereikbaar";if(m.error||Date.now()-m.at>90000)document.querySelectorAll(".wire").forEach(w=>w.classList.remove("active"))}window.addEventListener("message",e=>{if(embedded&&e.origin===location.origin&&e.source===window.parent&&e.data?.type==="energy-data")receive(e.data)});async function update(){if(embedded){window.parent.postMessage({type:"energy-request"},location.origin);return}if(busy)return;busy=true;try{let r=await fetch('http://127.0.0.1:8765/',{cache:'no-store',signal:AbortSignal.timeout(85000)});if(!r.ok)throw Error(r.status);let x=await r.json();render(x);$('status').textContent='Sungrow · '+new Date().toLocaleTimeString('nl-BE')+(Object.values(x).some(v=>v===null)?' · onvolledige meting':' · verbonden')}catch(e){render({});$('status').textContent='Sungrow niet bereikbaar · '+e.message}finally{busy=false;setTimeout(update,10000)}}$('refresh').onclick=update;function clock(){$('clock').textContent=new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});$('clock').append(document.createElement('br'),Object.assign(document.createElement('small'),{textContent:new Date().toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}))}clock();setInterval(clock,30000);update();if(embedded)setInterval(update,30000);</script><script>(()=>{const key='piawavi-utilities-v1';const configs={gas:{month:169,year:169,ref:1532.3,startMonth:12,startDay:1},water:{month:7.483,ref:127,startMonth:11,startDay:9}};let state={};try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch{};const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const fmt=(n,k)=>Number.isFinite(n)?(k==='water'?(n*1000).toLocaleString('nl-BE',{maximumFractionDigits:0})+' L':n.toLocaleString('nl-BE',{maximumFractionDigits:0})+' m³'):'—';let latest={};function periods(c,d){let y=d.getFullYear();if(d<new Date(y,c.startMonth-1,c.startDay))y--;let start=new Date(y,c.startMonth-1,c.startDay),end=new Date(y+1,c.startMonth-1,c.startDay-1);return {month:dateKey(d).slice(0,7),year:dateKey(start),label:start.toLocaleDateString('nl-BE')+' – '+end.toLocaleDateString('nl-BE')}}function save(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}}function meter(p,k){let v=p['total_'+k+'_m3'];if(typeof v==='number'&&Number.isFinite(v))return v;let e=Array.isArray(p.external)?p.external.find(x=>x.type===k+'_meter'):null;return typeof e?.value==='number'&&Number.isFinite(e.value)?e.value:null}// Indicatief gasprofiel: maandgewichten, geen gemeten volledige jaarhistoriek.
+function yearForecast(k,v,per,now){if(!Number.isFinite(v)||v<0)return null;const [yr,mo,dy]=per.year.split('-').map(Number),start=Date.UTC(yr,mo-1,dy),end=Date.UTC(yr+1,mo-1,dy),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())+86400000,day=86400000,elapsed=Math.min(end,today)-start;if(elapsed<7*day)return null;if(k==='water')return Math.max(v,v*(end-start)/elapsed);const weights=[18,15,13,9,5,2,1.5,1.5,3,7,11,14];let full=0,used=0;for(let t=start;t<end;t+=day){let d=new Date(t),m=d.getUTCMonth(),n=new Date(Date.UTC(d.getUTCFullYear(),m+1,0)).getUTCDate(),w=weights[m]/n;full+=w;if(t<today)used+=w;}return used>0?Math.max(v,v*full/used):null;}
+function render(p){for(const [k,c] of Object.entries(configs)){const el=document.getElementById('util-'+k),q=x=>el.querySelector(x),v=meter(p,k),now=new Date(),per=periods(c,now);q('[data-period]').textContent=per.label;if(v===null){q('[data-status]').textContent='Metergegevens ontbreken';continue}latest[k]=v;let a=state[k]??={history:[]};for(const kind of ['month','year']){let old=a[kind];if(!old){let seed=kind==='year'&&k==='water'&&per.year==='2026-11-09'?v-92:((kind==='month'&&per.month==='2026-12')||(kind==='year'&&per.year==='2026-12-01'))?c[kind]:null;a[kind]={id:per[kind],base:Number.isFinite(seed)&&seed>=0?v-seed:null,approx:true};}else if(old.id!==per[kind]){a.history.push({kind,id:old.id,total:Number.isFinite(old.base)&&Number.isFinite(a.last)?a.last-old.base:null});a[kind]={id:per[kind],base:v,approx:true};}else if(Number.isFinite(a.last)&&v<a.last){a[kind].base=null;}}a.last=v;let m=Number.isFinite(a.month.base)?v-a.month.base:null,y=Number.isFinite(a.year.base)?v-a.year.base:null;q('[data-month]').textContent=(a.month.approx&&m!==null?'≈ ':'')+fmt(m,k);q('[data-year]').textContent=(a.year.approx&&y!==null?'≈ ':'')+fmt(y,k);q('[data-cost-month]').textContent=euro(cost(k,'month',m,now,per));q('[data-cost-year]').textContent=euro(cost(k,'year',y,now,per));let avg=k==='gas'?1490:108,forecast=yearForecast(k,y,per,now),scale=Math.max(c.ref,avg,y||0,forecast||0)*1.06;let marker=q('.utility-mark.forecast');marker.hidden=!Number.isFinite(forecast);if(!marker.hidden)marker.style.left=100*forecast/scale+'%';q('progress').value=y===null?0:100*y/scale;q('.utility-mark.avg').style.left=100*avg/scale+'%';q('.utility-mark.own').style.left=100*c.ref/scale+'%';q('[data-percent]').textContent=y===null?'Geen referentiemeting':Math.round(100*y/c.ref)+'% van referentie';q('[data-status]').textContent=save()?'P1 · '+now.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})+' · ≈ schatting':'Opslag niet beschikbaar';q('[data-history]').textContent=a.history.slice(-12).map(x=>x.id+': '+fmt(x.total,k)).join(' | ');}if(chartKind)drawChart();}for(const k of Object.keys(configs)){let el=document.getElementById('util-'+k);el.querySelector('[data-save]').onclick=()=>{if(!Number.isFinite(latest[k]))return;for(const kind of ['month','year']){let input=el.querySelector('[data-input-'+kind+']');if(input.value!==''&&Number.isFinite(input.valueAsNumber)&&input.valueAsNumber>=0&&input.valueAsNumber/(k==='water'?1000:1)<=latest[k]){state[k][kind].base=latest[k]-input.valueAsNumber/(k==='water'?1000:1);state[k][kind].approx=true;input.value=''}}save();poll()}}const priceDefaults={gas:{fixed:140.2*1.06,rate:(1189.97-140.2)*1.06/1532.3},water:{fixed:20*1.06,rate:(3.0058+1.9572+1.7019)*1.06}};let prices={};try{prices=JSON.parse(localStorage.getItem('piawavi-prices-v1')||'{}')}catch{};const euro=n=>Number.isFinite(n)?'≈ '+n.toLocaleString('nl-BE',{style:'currency',currency:'EUR'}):'—';function cost(k,kind,v,now,per){if(!Number.isFinite(v)||v<0)return null;let t=prices[k]||priceDefaults[k],parts=per[kind].split('-').map(Number),start=Date.UTC(parts[0],parts[1]-1,parts[2]||1),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),days=Math.max(0,(today-start)/86400000+1),yearDays=(Date.UTC(now.getFullYear()+1,0,1)-Date.UTC(now.getFullYear(),0,1))/86400000;if(k==='gas'&&window.piawaviSocialEnabled?.()){
+ const date=dateKey(now),r=window.piawaviSocialRate('gas',date)??t.rate;
+ if(kind==='year'){const prev=(state.gas?.history||[]).filter(h=>h.kind==='month'&&Number.isFinite(h.total)).map(h=>({id:h.id,v:h.total}));const byId=new Map(prev.map(h=>[h.id,h]));for(const [id,n] of Object.entries(manual.gas||{}))if(Number.isFinite(n))byId.set(id,{id,v:n});return window.piawaviSocialCost('gas',v,per.year,date,[...byId.values()],r)}
+ return v*r;
+ }return v*t.rate+days*t.fixed/yearDays;}for(const k of Object.keys(configs)){let el=document.getElementById('util-'+k),q=x=>el.querySelector(x),t=prices[k]||priceDefaults[k];q('[data-rate]').value=t.rate.toFixed(6);q('[data-fixed]').value=t.fixed.toFixed(2);q('[data-save-price]').onclick=()=>{if(k==='gas'&&window.piawaviSocialEnabled?.())return;let rate=q('[data-rate]').valueAsNumber,fixed=q('[data-fixed]').valueAsNumber;if(!Number.isFinite(rate)||!Number.isFinite(fixed)||rate<0||fixed<0)return;prices[k]={rate,fixed};try{localStorage.setItem('piawavi-prices-v1',JSON.stringify(prices))}catch{q('[data-status]').textContent='Tariefopslag niet beschikbaar'}if(Number.isFinite(latest[k])){let a=state[k],now=new Date(),per=periods(configs[k],now);for(const kind of ['month','year'])q('[data-cost-'+kind+']').textContent=euro(cost(k,kind,Number.isFinite(a[kind]?.base)?latest[k]-a[kind].base:null,now,per));}poll()};}let chartKind=null,chartYear=new Date().getFullYear(),manual={};try{manual=JSON.parse(localStorage.getItem('piawavi-monthly-v1')||'{}')}catch{};const chart=document.getElementById('monthly-chart'),ce=id=>document.getElementById(id),months=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];ce('chart-month').innerHTML=months.map((m,i)=>`<option value="${i}">${m}</option>`).join('');function monthData(k,i){let id=chartYear+'-'+String(i+1).padStart(2,'0'),a=state[k],now=new Date();if(a?.month?.id===id&&Number.isFinite(a.last)&&Number.isFinite(a.month.base))return {v:Math.max(0,a.last-a.month.base),approx:true,live:true};let v=manual[k]?.[id];if(Number.isFinite(v))return {v,approx:false};let h=a?.history?.findLast?.(x=>x.kind==='month'&&x.id===id)||a?.history?.slice().reverse().find(x=>x.kind==='month'&&x.id===id);if(Number.isFinite(h?.total)&&h.total>=0)return {v:h.total,approx:true};const imported={gas:{"2026-06":1.1,"2026-07":12,"2026-08":18,"2026-09":26,"2026-10":104,"2026-11":243},water:{"2026-06":0.849,"2026-07":7.664,"2026-08":10.746,"2026-09":10.856,"2026-10":11.104,"2026-11":10.127}};let seed=imported[k]?.[id];return Number.isFinite(seed)?{v:seed,approx:k==="gas"}:null}function monthPrice(k,i,d){
+ const t=prices[k]||priceDefaults[k],id=chartYear+'-'+String(i+1).padStart(2,'0'),social=k==='gas'&&window.piawaviSocialEnabled?.();
+ const monthDays=new Date(chartYear,i+1,0).getDate(),days=d.live?new Date().getDate():monthDays,yd=(Date.UTC(chartYear+1,0,1)-Date.UTC(chartYear,0,1))/86400000;
+ const creg=social?window.piawaviSocialRate('gas',id+'-01'):null;
+ const rate=creg??t.rate,variable=d.v*rate,fixed=social?0:days*t.fixed/yd;
+ return {rate,variable,fixed,total:variable+fixed,social,creg};
+}
+let selectedMonth=null;
+function chartPrompt(text='Tik op een maand voor verbruik en kosten.'){ce('chart-info').textContent=text;}
+function showMonth(k,i,d){
+ const box=ce('chart-info');box.replaceChildren();
+ const title=document.createElement('b');title.textContent=new Date(chartYear,i,1).toLocaleDateString('nl-BE',{month:'long',year:'numeric'});box.append(title);
+ function row(label,value,color='',total=false){
+  const r=document.createElement('div');r.className='elec-detail-row'+(total?' elec-detail-total':'');
+  const a=document.createElement('span'),b=document.createElement('span');a.textContent=label;b.textContent=value;if(color)b.style.color=color;r.append(a,b);box.append(r);
+ }
+ function note(text){const n=document.createElement('div');n.className='elec-detail-note';n.textContent=text;box.append(n)}
+ if(!d){note('Geen verbruiksgegevens');return;}
+ const p=monthPrice(k,i,d),currency=n=>Number.isFinite(n)?n.toLocaleString('nl-BE',{style:'currency',currency:'EUR'}):'—';
+ row('Verbruik',(d.approx?'≈ ':'')+fmt(d.v,k));
+ row('Variabel tarief',Number.isFinite(p.rate)?p.rate.toLocaleString('nl-BE',{minimumFractionDigits:4,maximumFractionDigits:4})+' €/m³':'—');
+ row('Verbruikskosten',currency(p.variable));
+ row('Vaste kosten',currency(p.fixed));
+ row('Totale kost','≈ '+currency(p.total),k==='gas'?'#f4a261':'#67c9f5',true);
+ note(['Raming',p.social?(p.creg!==null?'CREG · sociaal tarief':'CREG niet beschikbaar · ingesteld tarief'):'ingesteld tarief',d.live?'lopende maand':'afgesloten maand'].join(' · '));
+}
+function drawChart(){
+ if(!chartKind||!chart.open)return;
+ const k=chartKind,color=k==='gas'?'#f4a261':'#67c9f5',data=months.map((_,i)=>monthData(k,i)),avg=k==='water'?9:1490/12,max=Math.max(avg,...data.map(d=>d?.v||0))*1.15;
+ ce('chart-title').textContent=k==='gas'?'♨ Gasverbruik per maand':'💧 Waterverbruik per maand';ce('chart-title').style.color=color;
+ ce('chart-year').textContent=chartYear;ce('chart-next').disabled=chartYear>=new Date().getFullYear();
+ let svg='<svg viewBox="-15 0 375 170" role="group" aria-label="Maandverbruik">';
+ for(let j=0;j<=4;j++){let y=140-j*30;svg+=`<line x1="30" x2="355" y1="${y}" y2="${y}" stroke="#ffffff30"/><text x="26" y="${y+3}" text-anchor="end" font-size="9" fill="#ddd">${(max*j/4*(k==='water'?1000:1)).toLocaleString('nl-BE',{maximumFractionDigits:0})}</text>`}
+ svg+=`<text x="-10" y="12" font-size="9" fill="#eaf5ff">${k==='water'?'L':'m³'}</text>`;
+ data.forEach((d,i)=>{let x=34+i*27,h=d?120*d.v/max:0;
+  svg+=`<g data-chart-index="${i}" tabindex="0" role="button" aria-label="${months[i]} ${chartYear}" style="cursor:pointer"><rect x="${x-4}" y="15" width="27" height="145" rx="3" fill="${selectedMonth===i?'#ffffff19':'transparent'}"/>${d?`<rect x="${x}" y="${140-Math.max(1,h)}" width="19" height="${Math.max(1,h)}" rx="2" fill="${color}" opacity="${d.live?.65:1}"/>`:`<text x="${x+9}" y="136" text-anchor="middle" fill="#a7bfce" font-size="10">–</text>`}<text x="${x+9}" y="155" text-anchor="middle" font-size="9" fill="#eaf5ff">${months[i]}</text></g>`
+ });
+ const y=140-120*avg/max;svg+=`<line x1="30" x2="355" y1="${y}" y2="${y}" stroke="${color}" stroke-width=".8" stroke-dasharray="2 3" pointer-events="none"/></svg>`;
+ ce('chart-plot').innerHTML=svg;
+ ce('chart-plot').querySelectorAll('[data-chart-index]').forEach(g=>{
+  function choose(){selectedMonth=+g.dataset.chartIndex;ce('chart-month').value=selectedMonth;drawChart();}
+  g.onclick=choose;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
+ });
+ if(selectedMonth!==null)showMonth(k,selectedMonth,data[selectedMonth]);
+}
+function openChart(k){
+ if(chart.open)return;
+ chartKind=k;selectedMonth=null;ce('chart-value').placeholder=k==='water'?'L':'m³';ce('chart-value').step=k==='water'?'1':'0.001';ce('chart-value').value='';
+ chartYear=new Date().getFullYear();ce('chart-edit').open=false;ce('chart-feedback').textContent='';
+ chartPrompt();chart.showModal();drawChart();
+}
+for(const k of Object.keys(configs)){
+ let el=document.getElementById('util-'+k);
+ el.addEventListener('click',e=>{if(!e.target.closest('details,button,input,select'))openChart(k)});
+ let h=el.querySelector('h2');h.tabIndex=0;h.setAttribute('role','button');h.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openChart(k)}});
+}
+ce('chart-close').onclick=()=>chart.close();
+chart.addEventListener('close',()=>{chartKind=null;selectedMonth=null});
+function yearChange(n){if(n>0&&chartYear>=new Date().getFullYear())return;chartYear+=n;selectedMonth=null;ce('chart-feedback').textContent='';chartPrompt();drawChart()}
+ce('chart-prev').onclick=()=>yearChange(-1);ce('chart-next').onclick=()=>yearChange(1);
+ce('chart-save').onclick=()=>{
+ let i=+ce('chart-month').value,v=ce('chart-value').valueAsNumber/(chartKind==='water'?1000:1),id=chartYear+'-'+String(i+1).padStart(2,'0'),now=new Date();
+ if(!chartKind||ce('chart-value').value===''||!Number.isFinite(v)||v<0||id>=dateKey(now).slice(0,7)){ce('chart-feedback').textContent='Voer een geldig verbruik in voor een afgesloten maand.';return}
+ (manual[chartKind]??={})[id]=v;
+ try{localStorage.setItem('piawavi-monthly-v1',JSON.stringify(manual));ce('chart-feedback').textContent='Maand bewaard.'}catch{ce('chart-feedback').textContent='Opslag niet beschikbaar.'}
+ ce('chart-value').value='';selectedMonth=i;drawChart();
+};
+let busy=false;async function poll(){if(busy)return;busy=true;try{let r=await fetch('http://192.168.0.234/api/v1/data',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error();const p=await r.json();render(p);window.piawaviElecIngest?.(p)}catch{window.piawaviElecOffline?.();document.querySelectorAll('.utility-grid [data-status]').forEach(e=>e.textContent='P1 offline · laatste meting')}finally{busy=false}}function refreshGasSocial(){const el=document.getElementById('util-gas'),r=el.querySelector('[data-rate]'),f=el.querySelector('[data-fixed]'),auto=window.piawaviSocialEnabled?.(),manualPrice=prices.gas||priceDefaults.gas;r.readOnly=!!auto;f.readOnly=!!auto;r.value=auto?(window.piawaviSocialRate('gas',dateKey(new Date()))??manualPrice.rate).toFixed(6):manualPrice.rate.toFixed(6);f.value=auto?'0':manualPrice.fixed.toFixed(2);const check=document.getElementById('gas-creg-auto');check.checked=!!auto;check.onchange=()=>window.piawaviSocialToggle(check.checked);el.querySelector('[data-gas-current]').textContent=auto?'Actieve gasprijs ≈ '+Number(r.value).toLocaleString('nl-BE',{minimumFractionDigits:4,maximumFractionDigits:4})+' €/m³ incl. btw en geschatte accijnzen':'Handmatige gasprijs';el.querySelector('[data-save-price]').disabled=!!auto;window.piawaviSocialStatus();poll()}window.addEventListener('piawavi-creg-update',refreshGasSocial);refreshGasSocial();setInterval(poll,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});document.getElementById('refresh')?.addEventListener('click',poll);})();</script></body></html>
